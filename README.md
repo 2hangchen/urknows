@@ -1,4 +1,4 @@
-# urknows VSCode Extension
+# UrKnows VSCode Extension
 
 <div align="center">
 
