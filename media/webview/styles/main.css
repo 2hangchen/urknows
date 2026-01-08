@@ -1,0 +1,782 @@
+/* urknows Plugin - 公共样式 */
+
+/* ===== 基础样式 ===== */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: var(--vscode-font-family);
+    color: var(--vscode-foreground);
+    background: var(--vscode-editor-background);
+    line-height: 1.5;
+}
+
+/* ===== 布局组件 ===== */
+.container {
+    padding: 20px;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.header {
+    text-align: center;
+    margin-bottom: 30px;
+    padding-bottom: 20px;
+    border-bottom: 2px solid var(--vscode-panel-border);
+}
+
+.header h1 {
+    font-size: 28px;
+    margin-bottom: 10px;
+    color: var(--vscode-textLink-foreground);
+}
+
+.header p {
+    color: var(--vscode-descriptionForeground);
+    font-size: 14px;
+}
+
+.section {
+    margin-bottom: 30px;
+}
+
+.section-title {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--vscode-panel-border);
+}
+
+/* ===== 卡片组件 ===== */
+.card {
+    background: var(--vscode-editor-background);
+    border: 1px solid var(--vscode-panel-border);
+    border-radius: 8px;
+    padding: 20px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.card-interactive {
+    cursor: pointer;
+}
+
+.card-interactive:hover {
+    background: var(--vscode-list-hoverBackground);
+    border-color: var(--vscode-textLink-foreground);
+}
+
+/* ===== 统计卡片 ===== */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-bottom: 30px;
+}
+
+.stat-card {
+    background: var(--vscode-editor-background);
+    border: 1px solid var(--vscode-panel-border);
+    border-radius: 8px;
+    padding: 20px;
+    text-align: center;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--vscode-panel-border);
+    transition: background 0.2s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.stat-card.success::before {
+    background: var(--vscode-testing-iconPassed);
+}
+
+.stat-card.running::before {
+    background: var(--vscode-progressBar-foreground);
+}
+
+.stat-card.failed::before {
+    background: var(--vscode-testing-iconFailed);
+}
+
+.stat-value {
+    font-size: 32px;
+    font-weight: bold;
+    margin-bottom: 8px;
+    transition: color 0.2s ease;
+}
+
+.stat-label {
+    font-size: 14px;
+    color: var(--vscode-descriptionForeground);
+}
+
+.stat-card.success .stat-value {
+    color: var(--vscode-testing-iconPassed);
+}
+
+.stat-card.running .stat-value {
+    color: var(--vscode-progressBar-foreground);
+}
+
+.stat-card.failed .stat-value {
+    color: var(--vscode-testing-iconFailed);
+}
+
+/* ===== 操作卡片 ===== */
+.actions-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 15px;
+    margin-bottom: 30px;
+}
+
+.action-card {
+    background: var(--vscode-editor-background);
+    border: 1px solid var(--vscode-panel-border);
+    border-radius: 8px;
+    padding: 20px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.action-card:hover {
+    background: var(--vscode-list-hoverBackground);
+    border-color: var(--vscode-textLink-foreground);
+    transform: translateY(-2px);
+}
+
+.action-icon {
+    font-size: 18px;
+    font-weight: 600;
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--vscode-button-secondaryBackground);
+    border-radius: 6px;
+    color: var(--vscode-button-secondaryForeground);
+    font-family: var(--vscode-font-family);
+}
+
+.action-content {
+    flex: 1;
+}
+
+.action-title {
+    font-size: 16px;
+    font-weight: 500;
+    margin-bottom: 8px;
+    color: var(--vscode-foreground);
+}
+
+.action-desc {
+    font-size: 13px;
+    color: var(--vscode-descriptionForeground);
+}
+
+/* ===== 按钮组件 ===== */
+.btn {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    background: var(--vscode-button-background);
+    color: var(--vscode-button-foreground);
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    outline: none;
+}
+
+.btn:hover:not(:disabled) {
+    opacity: 0.9;
+    transform: translateY(-1px);
+}
+
+.btn:active:not(:disabled) {
+    transform: translateY(0);
+}
+
+.btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.btn-secondary {
+    background: var(--vscode-button-secondaryBackground);
+    color: var(--vscode-button-secondaryForeground);
+}
+
+.btn-danger {
+    background: var(--vscode-inputValidation-errorBackground);
+    color: var(--vscode-inputValidation-errorForeground);
+}
+
+.btn-success {
+    background: var(--vscode-testing-iconPassed);
+    color: white;
+}
+
+.btn-small {
+    padding: 4px 12px;
+    font-size: 12px;
+}
+
+/* ===== 表单组件 ===== */
+.form-group {
+    margin: 20px 0;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 500;
+    color: var(--vscode-foreground);
+    font-size: 14px;
+}
+
+.form-group label .required {
+    color: var(--vscode-inputValidation-errorForeground);
+    margin-left: 4px;
+}
+
+.form-group .help-text {
+    font-size: 12px;
+    color: var(--vscode-descriptionForeground);
+    margin-top: 4px;
+    margin-bottom: 8px;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+    width: 100%;
+    padding: 8px 12px;
+    background: var(--vscode-input-background);
+    color: var(--vscode-input-foreground);
+    border: 1px solid var(--vscode-input-border);
+    border-radius: 4px;
+    font-size: 14px;
+    font-family: var(--vscode-font-family);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+    outline: none;
+    border-color: var(--vscode-focusBorder);
+    box-shadow: 0 0 0 1px var(--vscode-focusBorder);
+}
+
+.form-group input:invalid,
+.form-group select:invalid {
+    border-color: var(--vscode-inputValidation-errorBorder);
+}
+
+.form-group .error-message {
+    color: var(--vscode-inputValidation-errorForeground);
+    font-size: 12px;
+    margin-top: 6px;
+    display: none;
+}
+
+.form-group.has-error .error-message {
+    display: block;
+}
+
+.form-group.has-error input,
+.form-group.has-error select {
+    border-color: var(--vscode-inputValidation-errorBorder);
+}
+
+.form-group .success-icon {
+    color: var(--vscode-testing-iconPassed);
+    font-size: 14px;
+    margin-left: 8px;
+}
+
+/* ===== 步骤指示器 ===== */
+.steps-indicator {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 30px;
+    position: relative;
+}
+
+.steps-indicator::before {
+    content: '';
+    position: absolute;
+    top: 20px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--vscode-panel-border);
+    z-index: 0;
+}
+
+.step {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    z-index: 1;
+}
+
+.step-number {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--vscode-editor-background);
+    border: 2px solid var(--vscode-panel-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    margin-bottom: 8px;
+    transition: all 0.3s ease;
+}
+
+.step.active .step-number {
+    background: var(--vscode-textLink-foreground);
+    border-color: var(--vscode-textLink-foreground);
+    color: white;
+}
+
+.step.completed .step-number {
+    background: var(--vscode-testing-iconPassed);
+    border-color: var(--vscode-testing-iconPassed);
+    color: white;
+}
+
+.step-label {
+    font-size: 12px;
+    color: var(--vscode-descriptionForeground);
+    text-align: center;
+}
+
+.step.active .step-label {
+    color: var(--vscode-foreground);
+    font-weight: 500;
+}
+
+/* ===== 任务列表 ===== */
+.task-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.task-item {
+    background: var(--vscode-editor-background);
+    border: 1px solid var(--vscode-panel-border);
+    border-radius: 6px;
+    padding: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: all 0.2s ease;
+}
+
+.task-item:hover {
+    background: var(--vscode-list-hoverBackground);
+    border-color: var(--vscode-textLink-foreground);
+}
+
+.task-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.task-name {
+    font-weight: 500;
+    margin-bottom: 5px;
+    font-size: 14px;
+}
+
+.task-name.status-running {
+    color: var(--vscode-progressBar-foreground);
+}
+
+.task-name.status-success {
+    color: var(--vscode-testing-iconPassed);
+}
+
+.task-name.status-failed {
+    color: var(--vscode-testing-iconFailed);
+}
+
+.task-name.status-cancelled {
+    color: var(--vscode-descriptionForeground);
+}
+
+.task-status {
+    font-size: 12px;
+    color: var(--vscode-descriptionForeground);
+}
+
+.task-actions {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+/* ===== 进度条 ===== */
+.progress-bar {
+    width: 100%;
+    height: 8px;
+    background: var(--vscode-progressBar-background);
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 10px 0;
+    position: relative;
+}
+
+.progress-fill {
+    height: 100%;
+    background: var(--vscode-progressBar-foreground);
+    transition: width 0.3s ease;
+    border-radius: 4px;
+}
+
+.progress-fill.animated {
+    background: linear-gradient(
+        90deg,
+        var(--vscode-progressBar-foreground) 0%,
+        var(--vscode-progressBar-foreground) 50%,
+        rgba(255, 255, 255, 0.3) 50%,
+        rgba(255, 255, 255, 0.3) 100%
+    );
+    background-size: 200% 100%;
+    animation: progress-shimmer 1.5s infinite;
+}
+
+@keyframes progress-shimmer {
+    0% {
+        background-position: 200% 0;
+    }
+    100% {
+        background-position: -200% 0;
+    }
+}
+
+/* ===== 状态标签 ===== */
+.status-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.status-running {
+    background: var(--vscode-progressBar-background);
+    color: var(--vscode-progressBar-foreground);
+}
+
+.status-success {
+    background: var(--vscode-testing-iconPassed);
+    color: white;
+}
+
+.status-failed {
+    background: var(--vscode-testing-iconFailed);
+    color: white;
+}
+
+.status-cancelled {
+    background: var(--vscode-descriptionForeground);
+    color: white;
+    opacity: 0.7;
+}
+
+/* ===== 配置状态 ===== */
+.config-status {
+    padding: 15px;
+    background: var(--vscode-editor-background);
+    border: 1px solid var(--vscode-panel-border);
+    border-radius: 6px;
+    margin-bottom: 20px;
+    transition: border-color 0.2s ease;
+}
+
+.config-status.valid {
+    border-color: var(--vscode-testing-iconPassed);
+    border-left-width: 4px;
+}
+
+.config-status.invalid {
+    border-color: var(--vscode-testing-iconFailed);
+    border-left-width: 4px;
+}
+
+.config-status-title {
+    font-weight: 500;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.config-status-desc {
+    font-size: 13px;
+    color: var(--vscode-descriptionForeground);
+}
+
+/* ===== 空状态 ===== */
+.empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--vscode-descriptionForeground);
+}
+
+.empty-state-icon {
+    display: none;
+}
+
+.empty-state-text {
+    font-size: 14px;
+}
+
+/* ===== 加载状态 ===== */
+.loading {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--vscode-panel-border);
+    border-top-color: var(--vscode-progressBar-foreground);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.loading-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+}
+
+.loading-overlay.active {
+    opacity: 1;
+    pointer-events: all;
+}
+
+.loading-spinner {
+    width: 48px;
+    height: 48px;
+    border: 4px solid var(--vscode-panel-border);
+    border-top-color: var(--vscode-progressBar-foreground);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+/* ===== 骨架屏 ===== */
+.skeleton {
+    background: linear-gradient(
+        90deg,
+        var(--vscode-editor-background) 0%,
+        var(--vscode-panel-border) 50%,
+        var(--vscode-editor-background) 100%
+    );
+    background-size: 200% 100%;
+    animation: skeleton-loading 1.5s infinite;
+    border-radius: 4px;
+}
+
+@keyframes skeleton-loading {
+    0% {
+        background-position: 200% 0;
+    }
+    100% {
+        background-position: -200% 0;
+    }
+}
+
+.skeleton-text {
+    height: 16px;
+    margin-bottom: 8px;
+}
+
+.skeleton-title {
+    height: 24px;
+    width: 60%;
+    margin-bottom: 12px;
+}
+
+.skeleton-card {
+    height: 120px;
+    margin-bottom: 15px;
+}
+
+/* ===== 消息提示 ===== */
+.message {
+    padding: 12px 16px;
+    border-radius: 4px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    animation: slideIn 0.3s ease;
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.message-success {
+    background: var(--vscode-testing-iconPassed);
+    color: white;
+}
+
+.message-error {
+    background: var(--vscode-testing-iconFailed);
+    color: white;
+}
+
+.message-warning {
+    background: var(--vscode-textBlockQuote-background);
+    color: var(--vscode-foreground);
+}
+
+.message-info {
+    background: var(--vscode-textBlockQuote-background);
+    color: var(--vscode-foreground);
+}
+
+/* ===== 响应式设计 ===== */
+@media (max-width: 768px) {
+    .container {
+        padding: 15px;
+    }
+
+    .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .actions-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .steps-indicator {
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .steps-indicator::before {
+        display: none;
+    }
+
+    .task-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .task-actions {
+        width: 100%;
+        justify-content: flex-end;
+    }
+}
+
+/* ===== 可访问性 ===== */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
+}
+
+/* 焦点可见性 */
+*:focus-visible {
+    outline: 2px solid var(--vscode-focusBorder);
+    outline-offset: 2px;
+}
+
+/* ===== 动画工具类 ===== */
+.fade-in {
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+.slide-up {
+    animation: slideUp 0.3s ease;
+}
+
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+

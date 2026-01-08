@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>任务监控</title>
+    <link rel="stylesheet" href="{{CSS_URI}}">
+    <style>
+        .task-item {
+            margin-bottom: 15px;
+        }
+
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 12px;
+        }
+
+        .task-title-section {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .task-name {
+            font-weight: 500;
+            font-size: 16px;
+            margin-bottom: 6px;
+        }
+
+        .task-stage {
+            font-size: 12px;
+            color: var(--vscode-descriptionForeground);
+            margin-top: 4px;
+        }
+
+        .task-meta {
+            display: flex;
+            gap: 15px;
+            font-size: 12px;
+            color: var(--vscode-descriptionForeground);
+            margin-top: 10px;
+        }
+
+        .task-meta-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .task-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .task-details {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid var(--vscode-panel-border);
+        }
+
+        .task-details.hidden {
+            display: none;
+        }
+
+        .task-statistics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 8px;
+            background: var(--vscode-editor-background);
+            border: 1px solid var(--vscode-panel-border);
+            border-radius: 4px;
+        }
+
+        .stat-item-value {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .stat-item-label {
+            font-size: 11px;
+            color: var(--vscode-descriptionForeground);
+        }
+
+        .expand-toggle {
+            background: none;
+            border: none;
+            color: var(--vscode-textLink-foreground);
+            cursor: pointer;
+            font-size: 12px;
+            padding: 4px 8px;
+            margin-top: 8px;
+        }
+
+        .expand-toggle:hover {
+            text-decoration: underline;
+        }
+
+        .filter-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 6px 12px;
+            background: var(--vscode-button-secondaryBackground);
+            color: var(--vscode-button-secondaryForeground);
+            border: 1px solid var(--vscode-panel-border);
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s ease;
+        }
+
+        .filter-btn:hover {
+            background: var(--vscode-list-hoverBackground);
+        }
+
+        .filter-btn.active {
+            background: var(--vscode-textLink-foreground);
+            color: white;
+            border-color: var(--vscode-textLink-foreground);
+        }
+
+        .progress-stages {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: var(--vscode-descriptionForeground);
+            margin-top: 6px;
+        }
+
+        .stage-marker {
+            position: absolute;
+            top: 0;
+            height: 100%;
+            width: 2px;
+            background: var(--vscode-foreground);
+            opacity: 0.3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>任务监控</h1>
+            <p>查看和管理文档生成任务</p>
+        </div>
+
+        <div class="filter-bar" role="tablist" aria-label="任务筛选">
+            <button class="filter-btn active" onclick="filterTasks('all')" role="tab" aria-selected="true" aria-label="显示所有任务">
+                全部
+            </button>
+            <button class="filter-btn" onclick="filterTasks('running')" role="tab" aria-selected="false" aria-label="显示运行中的任务">
+                运行中
+            </button>
+            <button class="filter-btn" onclick="filterTasks('success')" role="tab" aria-selected="false" aria-label="显示成功的任务">
+                成功
+            </button>
+            <button class="filter-btn" onclick="filterTasks('failed')" role="tab" aria-selected="false" aria-label="显示失败的任务">
+                失败
+            </button>
+        </div>
+
+        <div id="taskList" class="task-list" role="list" aria-label="任务列表">
+            <div class="empty-state">
+                <div class="empty-state-icon">📋</div>
+                <div class="empty-state-text">暂无任务</div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{JS_URI}}"></script>
+    <script>
+        let allTasks = [];
+        let currentFilter = 'all';
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            setupKeyboardNavigation(document.body);
+            postMessage('loadTasks');
+        });
+
+        // 监听消息
+        onMessage((message) => {
+            if (message.type === 'taskUpdated') {
+                allTasks = message.data || [];
+                renderTasks(allTasks);
+            }
+        });
+
+        // 筛选任务
+        function filterTasks(filter) {
+            currentFilter = filter;
+            
+            // 更新按钮状态
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+                btn.setAttribute('aria-selected', 'false');
+            });
+            event.target.classList.add('active');
+            event.target.setAttribute('aria-selected', 'true');
+
+            // 筛选任务
+            let filteredTasks = allTasks;
+            if (filter !== 'all') {
+                filteredTasks = allTasks.filter(task => task.status === filter);
+            }
+
+            renderTasks(filteredTasks);
+        }
+
+        // 渲染任务列表
+        function renderTasks(tasks) {
+            const container = document.getElementById('taskList');
+            
+            if (!tasks || tasks.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-text">暂无任务</div>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = tasks.map((task, index) => {
+                const statusClass = `status-${task.status}`;
+                const progress = Math.max(0, Math.min(100, task.progress || 0));
+                const taskId = task.id;
+                
+                return `
+                    <div class="task-item card ${statusClass}" role="listitem" aria-label="任务: ${escapeHtml(task.name)}, 状态: ${getStatusText(task.status)}">
+                        <div class="task-header">
+                            <div class="task-title-section">
+                                <div class="task-name ${statusClass}">${escapeHtml(task.name)}</div>
+                                <div class="task-stage">${escapeHtml(task.currentStage || '等待中')}</div>
+                                <div class="task-meta">
+                                    <div class="task-meta-item">
+                                        <span>开始:</span>
+                                        <span>${formatTime(task.startTime)}</span>
+                                    </div>
+                                    ${task.endTime ? `
+                                        <div class="task-meta-item">
+                                            <span>结束:</span>
+                                            <span>${formatTime(task.endTime)}</span>
+                                        </div>
+                                    ` : ''}
+                                    ${task.statistics?.duration ? `
+                                        <div class="task-meta-item">
+                                            <span>耗时:</span>
+                                            <span>${formatDuration(task.statistics.duration)}</span>
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            </div>
+                            <span class="status-badge ${statusClass}">${getStatusText(task.status)}</span>
+                        </div>
+                        
+                        ${task.status === 'running' ? `
+                            <div class="progress-bar" role="progressbar" aria-valuenow="${progress}" aria-valuemin="0" aria-valuemax="100" aria-label="任务进度 ${progress}%">
+                                <div class="progress-fill animated" style="width: ${progress}%"></div>
+                            </div>
+                            <div class="progress-stages">
+                                <span>0%</span>
+                                <span>50%</span>
+                                <span>100%</span>
+                            </div>
+                        ` : task.progress ? `
+                            <div class="progress-bar" role="progressbar" aria-valuenow="${progress}" aria-valuemin="0" aria-valuemax="100" aria-label="任务进度 ${progress}%">
+                                <div class="progress-fill" style="width: ${progress}%"></div>
+                            </div>
+                        ` : ''}
+                        
+                        <div class="task-actions">
+                            ${task.status === 'running' ? 
+                                `<button class="btn btn-secondary btn-small" onclick="cancelTask('${taskId}')" aria-label="取消任务 ${escapeHtml(task.name)}">取消</button>` : 
+                                ''
+                            }
+                            ${task.status === 'failed' ? 
+                                `<button class="btn btn-secondary btn-small" onclick="retryTask('${taskId}')" aria-label="重试任务 ${escapeHtml(task.name)}">重试</button>` : 
+                                ''
+                            }
+                            ${task.logs && task.logs.length > 0 ? 
+                                `<button class="btn btn-secondary btn-small" onclick="viewLogs('${taskId}')" aria-label="查看日志 ${escapeHtml(task.name)}">查看日志</button>` : 
+                                ''
+                            }
+                            ${task.status === 'success' && task.outputPath ? 
+                                `<button class="btn btn-secondary btn-small" onclick="viewResult('${taskId}')" aria-label="查看结果 ${escapeHtml(task.name)}">查看结果</button>` : 
+                                ''
+                            }
+                            ${task.status !== 'running' ? 
+                                `<button class="btn btn-danger btn-small" onclick="deleteTask('${taskId}')" aria-label="删除任务 ${escapeHtml(task.name)}">删除</button>` : 
+                                ''
+                            }
+                            <button class="btn btn-secondary btn-small expand-toggle" onclick="toggleTaskDetails('${taskId}')" aria-label="展开/收起任务详情 ${escapeHtml(task.name)}">
+                                详情
+                            </button>
+                        </div>
+                        
+                        <div class="task-details hidden" id="details-${taskId}">
+                            ${task.statistics ? `
+                                <div class="task-statistics">
+                                    <div class="stat-item">
+                                        <div class="stat-item-value">${task.statistics.filesAnalyzed || 0}</div>
+                                        <div class="stat-item-label">分析文件</div>
+                                    </div>
+                                    <div class="stat-item">
+                                        <div class="stat-item-value">${task.statistics.modulesGenerated || 0}</div>
+                                        <div class="stat-item-label">生成模块</div>
+                                    </div>
+                                    ${task.statistics.tokensUsed ? `
+                                        <div class="stat-item">
+                                            <div class="stat-item-value">${task.statistics.tokensUsed}</div>
+                                            <div class="stat-item-label">使用 Token</div>
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            ` : ''}
+                            ${task.error ? `
+                                <div class="message message-error" style="margin-top: 12px;">
+                                    <strong>错误信息:</strong> ${escapeHtml(task.error)}
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // 添加淡入动画
+            container.querySelectorAll('.task-item').forEach((item, index) => {
+                item.style.opacity = '0';
+                item.style.transform = 'translateY(10px)';
+                setTimeout(() => {
+                    item.style.transition = 'all 0.3s ease';
+                    item.style.opacity = '1';
+                    item.style.transform = 'translateY(0)';
+                }, index * 50);
+            });
+        }
+
+        // 切换任务详情
+        function toggleTaskDetails(taskId) {
+            const details = document.getElementById(`details-${taskId}`);
+            const toggle = event.target;
+            
+            if (details.classList.contains('hidden')) {
+                details.classList.remove('hidden');
+                details.style.display = 'block';
+                toggle.textContent = '收起';
+                details.style.animation = 'slideUp 0.3s ease';
+            } else {
+                details.style.animation = 'fadeIn 0.3s ease reverse';
+                setTimeout(() => {
+                    details.classList.add('hidden');
+                    toggle.textContent = '详情';
+                }, 300);
+            }
+        }
+
+        // HTML 转义
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function cancelTask(taskId) {
+            if (confirm('确定要取消这个任务吗？')) {
+                postMessage('cancelTask', { taskId });
+            }
+        }
+
+        function retryTask(taskId) {
+            postMessage('retryTask', { taskId });
+        }
+
+        function viewLogs(taskId) {
+            postMessage('viewLogs', { taskId });
+        }
+
+        function viewResult(taskId) {
+            postMessage('viewResult', { taskId });
+        }
+
+        function deleteTask(taskId) {
+            const task = allTasks.find(t => t.id === taskId);
+            const taskName = task ? task.name : '任务';
+            if (confirm(`确定要删除任务 "${taskName}" 吗？`)) {
+                postMessage('deleteTask', { taskId });
+            }
+        }
+    </script>
+</body>
+</html>
+

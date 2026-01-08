@@ -1,0 +1,197 @@
+{
+  "name": "urknows-vscode-extension",
+  "displayName": "urknows",
+  "description": "AI-powered code documentation generation tool for VSCode",
+  "version": "0.1.0",
+  "publisher": "Zhangchen",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Documentation",
+    "Other"
+  ],
+  "activationEvents": [
+    "onCommand:urknows.openConfig",
+    "onCommand:urknows.generateDoc",
+    "onCommand:urknows.viewDocs",
+    "onCommand:urknows.exportSkills",
+    "onCommand:urknows.viewTasks"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "urknows.openConfig",
+        "title": "配置 urknows",
+        "category": "urknows",
+        "icon": {
+          "light": "$(settings-gear)",
+          "dark": "$(settings-gear)"
+        }
+      },
+      {
+        "command": "urknows.configure",
+        "title": "配置",
+        "category": "urknows"
+      },
+      {
+        "command": "urknows.generateDoc",
+        "title": "生成文档",
+        "category": "urknows",
+        "icon": {
+          "light": "$(file-code)",
+          "dark": "$(file-code)"
+        }
+      },
+      {
+        "command": "urknows.viewDocs",
+        "title": "查看文档",
+        "category": "urknows",
+        "icon": {
+          "light": "$(book)",
+          "dark": "$(book)"
+        }
+      },
+      {
+        "command": "urknows.exportSkills",
+        "title": "导出为 Claude Skills",
+        "category": "urknows",
+        "icon": {
+          "light": "$(export)",
+          "dark": "$(export)"
+        }
+      },
+      {
+        "command": "urknows.viewTasks",
+        "title": "查看任务",
+        "category": "urknows",
+        "icon": {
+          "light": "$(list-unordered)",
+          "dark": "$(list-unordered)"
+        }
+      },
+      {
+        "command": "urknows.openMain",
+        "title": "打开主页",
+        "category": "urknows",
+        "icon": {
+          "light": "$(home)",
+          "dark": "$(home)"
+        }
+      },
+      {
+        "command": "urknows.viewTaskDetail",
+        "title": "查看任务详情",
+        "category": "urknows"
+      },
+      {
+        "command": "urknows.retryTask",
+        "title": "重试任务",
+        "category": "urknows"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "urknows",
+          "title": "urknows",
+          "icon": "icon.png"
+        }
+      ]
+    },
+    "views": {
+      "urknows": [
+        {
+          "id": "urknowsMain",
+          "name": "主页",
+          "when": "true"
+        },
+        {
+          "id": "urknowsTasks",
+          "name": "任务",
+          "when": "true"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "urknows.generateDoc",
+          "when": "view == urknowsMain",
+          "group": "navigation"
+        },
+        {
+          "command": "urknows.openConfig",
+          "when": "view == urknowsMain",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "urknows.viewTaskDetail",
+          "when": "view == urknowsTasks && viewItem == task",
+          "group": "inline"
+        },
+        {
+          "command": "urknows.retryTask",
+          "when": "view == urknowsTasks && viewItem == task && viewItem == failed",
+          "group": "inline"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "urknows.generateDoc",
+          "when": "explorerResourceIsFolder",
+          "group": "urknows@1"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "urknows",
+      "properties": {
+        "urknows.apiKey": {
+          "type": "string",
+          "default": "",
+          "description": "LLM API Key"
+        },
+        "urknows.baseUrl": {
+          "type": "string",
+          "default": "https://api.anthropic.com",
+          "description": "API Base URL"
+        },
+        "urknows.model": {
+          "type": "string",
+          "default": "claude-sonnet-4",
+          "description": "Model name"
+        },
+        "urknows.outputDir": {
+          "type": "string",
+          "default": "./docs",
+          "description": "Output directory for generated documentation"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "pnpm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "package": "vsce package",
+    "lint": "eslint src --ext ts",
+    "postinstall": "echo 'Installation complete. Please place urknows binary files in resources/urknows/'"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.80.0",
+    "@typescript-eslint/eslint-plugin": "^6.0.0",
+    "@typescript-eslint/parser": "^6.0.0",
+    "eslint": "^8.0.0",
+    "typescript": "^5.0.0"
+  },
+  "dependencies": {
+    "js-yaml": "^4.1.0",
+    "@types/js-yaml": "^4.0.5"
+  }
+}
+

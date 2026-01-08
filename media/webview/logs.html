@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>任务日志</title>
+    <link rel="stylesheet" href="{{CSS_URI}}">
+    <style>
+        .logs-container {
+            font-family: 'Courier New', monospace;
+            padding: 20px;
+            background: var(--vscode-editor-background);
+            color: var(--vscode-foreground);
+        }
+
+        .log-entry {
+            padding: 4px 0;
+            border-bottom: 1px solid var(--vscode-panel-border);
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .log-entry:last-child {
+            border-bottom: none;
+        }
+
+        .log-time {
+            color: var(--vscode-descriptionForeground);
+            margin-right: 8px;
+        }
+
+        .log-level {
+            font-weight: bold;
+            margin-right: 8px;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 11px;
+        }
+
+        .log-level.info {
+            background: var(--vscode-textBlockQuote-background);
+            color: var(--vscode-foreground);
+        }
+
+        .log-level.warn {
+            background: var(--vscode-textBlockQuote-background);
+            color: var(--vscode-textBlockQuote-border);
+        }
+
+        .log-level.error {
+            background: var(--vscode-inputValidation-errorBackground);
+            color: var(--vscode-inputValidation-errorForeground);
+        }
+
+        .log-level.debug {
+            background: var(--vscode-descriptionForeground);
+            color: var(--vscode-editor-background);
+            opacity: 0.7;
+        }
+
+        .log-message {
+            flex: 1;
+        }
+
+        .log-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: var(--vscode-editor-background);
+            border-bottom: 1px solid var(--vscode-panel-border);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .log-filters {
+            display: flex;
+            gap: 8px;
+        }
+
+        .filter-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 12px;
+        }
+
+        .log-stats {
+            font-size: 12px;
+            color: var(--vscode-descriptionForeground);
+        }
+
+        .log-search {
+            padding: 6px 12px;
+            background: var(--vscode-input-background);
+            color: var(--vscode-input-foreground);
+            border: 1px solid var(--vscode-input-border);
+            border-radius: 4px;
+            font-size: 12px;
+            width: 200px;
+        }
+
+        .log-entry.hidden {
+            display: none;
+        }
+
+        .log-entry.highlight {
+            background: var(--vscode-textBlockQuote-background);
+        }
+    </style>
+</head>
+<body>
+    <div class="log-toolbar">
+        <div class="log-filters">
+            <label class="filter-checkbox">
+                <input type="checkbox" id="filterInfo" checked onchange="filterLogs()">
+                <span>Info</span>
+            </label>
+            <label class="filter-checkbox">
+                <input type="checkbox" id="filterWarn" checked onchange="filterLogs()">
+                <span>Warn</span>
+            </label>
+            <label class="filter-checkbox">
+                <input type="checkbox" id="filterError" checked onchange="filterLogs()">
+                <span>Error</span>
+            </label>
+            <label class="filter-checkbox">
+                <input type="checkbox" id="filterDebug" checked onchange="filterLogs()">
+                <span>Debug</span>
+            </label>
+        </div>
+        <input 
+            type="text" 
+            class="log-search" 
+            id="logSearch" 
+            placeholder="搜索日志..." 
+            oninput="searchLogs()"
+            aria-label="搜索日志"
+        >
+        <div class="log-stats" id="logStats"></div>
+    </div>
+    <div class="logs-container" id="logsContainer" role="log" aria-live="polite" aria-label="任务日志">
+        <div class="empty-state">
+            <div class="empty-state-icon">📋</div>
+            <div class="empty-state-text">暂无日志</div>
+        </div>
+    </div>
+
+    <script src="{{JS_URI}}"></script>
+    <script>
+        let allLogs = [];
+        let filteredLogs = [];
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            setupKeyboardNavigation(document.body);
+            // 从 URL 参数获取日志数据（如果通过消息传递）
+            // 实际使用时，应该通过 postMessage 接收日志数据
+        });
+
+        // 监听消息
+        onMessage((message) => {
+            if (message.type === 'logsLoaded') {
+                allLogs = message.data || [];
+                renderLogs(allLogs);
+            }
+        });
+
+        // 渲染日志
+        function renderLogs(logs) {
+            const container = document.getElementById('logsContainer');
+            const stats = document.getElementById('logStats');
+            
+            if (!logs || logs.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-text">暂无日志</div>
+                    </div>
+                `;
+                stats.textContent = '0 条日志';
+                return;
+            }
+
+            filteredLogs = logs;
+            updateStats();
+            
+            container.innerHTML = logs.map(log => {
+                const time = new Date(log.timestamp).toLocaleTimeString('zh-CN', { 
+                    hour12: false,
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                });
+                const level = log.level || 'info';
+                
+                return `
+                    <div class="log-entry" data-level="${level}">
+                        <span class="log-time">[${time}]</span>
+                        <span class="log-level ${level}">${level.toUpperCase()}</span>
+                        <span class="log-message">${escapeHtml(log.message || '')}</span>
+                    </div>
+                `;
+            }).join('');
+
+            // 滚动到底部
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // 过滤日志
+        function filterLogs() {
+            const showInfo = document.getElementById('filterInfo').checked;
+            const showWarn = document.getElementById('filterWarn').checked;
+            const showError = document.getElementById('filterError').checked;
+            const showDebug = document.getElementById('filterDebug').checked;
+            const searchTerm = document.getElementById('logSearch').value.toLowerCase();
+
+            const entries = document.querySelectorAll('.log-entry');
+            let visibleCount = 0;
+
+            entries.forEach(entry => {
+                const level = entry.getAttribute('data-level');
+                const message = entry.textContent.toLowerCase();
+                
+                let shouldShow = false;
+                if (level === 'info' && showInfo) shouldShow = true;
+                if (level === 'warn' && showWarn) shouldShow = true;
+                if (level === 'error' && showError) shouldShow = true;
+                if (level === 'debug' && showDebug) shouldShow = true;
+
+                if (shouldShow && (!searchTerm || message.includes(searchTerm))) {
+                    entry.classList.remove('hidden');
+                    visibleCount++;
+                } else {
+                    entry.classList.add('hidden');
+                }
+            });
+
+            document.getElementById('logStats').textContent = `${visibleCount} / ${allLogs.length} 条日志`;
+        }
+
+        // 搜索日志
+        function searchLogs() {
+            filterLogs();
+        }
+
+        // 更新统计
+        function updateStats() {
+            const stats = {
+                info: allLogs.filter(l => l.level === 'info').length,
+                warn: allLogs.filter(l => l.level === 'warn').length,
+                error: allLogs.filter(l => l.level === 'error').length,
+                debug: allLogs.filter(l => l.level === 'debug').length
+            };
+            
+            document.getElementById('logStats').textContent = 
+                `总计: ${allLogs.length} | Info: ${stats.info} | Warn: ${stats.warn} | Error: ${stats.error} | Debug: ${stats.debug}`;
+        }
+
+        // HTML 转义
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>urknows 配置</title>
+    <link rel="stylesheet" href="{{CSS_URI}}">
+    <style>
+        .config-container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .steps-container {
+            margin-bottom: 30px;
+        }
+
+        .step-content {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .step-content.active {
+            display: block;
+        }
+
+        .form-actions {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid var(--vscode-panel-border);
+        }
+
+        .form-actions .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .preset-section {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid var(--vscode-panel-border);
+        }
+
+        .preset-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .preset-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: var(--vscode-editor-background);
+            border: 1px solid var(--vscode-panel-border);
+            border-radius: 4px;
+        }
+
+        .preset-item:hover {
+            background: var(--vscode-list-hoverBackground);
+        }
+
+        .preset-name {
+            font-weight: 500;
+        }
+
+        .preset-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .input-with-button {
+            display: flex;
+            gap: 8px;
+        }
+
+        .input-with-button input {
+            flex: 1;
+        }
+
+        .input-with-button button {
+            flex-shrink: 0;
+        }
+
+        .help-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 18px;
+            height: 18px;
+            margin-left: 6px;
+            cursor: help;
+            color: var(--vscode-descriptionForeground);
+            background: var(--vscode-button-secondaryBackground);
+            border-radius: 50%;
+            font-size: 12px;
+            font-weight: 600;
+            vertical-align: middle;
+            font-family: var(--vscode-font-family);
+        }
+
+        .help-tooltip {
+            position: absolute;
+            background: var(--vscode-editor-background);
+            border: 1px solid var(--vscode-panel-border);
+            border-radius: 4px;
+            padding: 8px 12px;
+            font-size: 12px;
+            max-width: 300px;
+            z-index: 1000;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            display: none;
+        }
+
+        .form-group {
+            position: relative;
+        }
+
+        .form-group:hover .help-tooltip {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container config-container">
+    <div class="header">
+        <h1>urknows 配置</h1>
+        <p>配置 API 密钥和生成参数</p>
+        <p style="font-size: 12px; color: var(--vscode-descriptionForeground); margin-top: 8px;">
+            配置文件位置: ~/.urknows/config.json
+        </p>
+    </div>
+
+        <div id="messageContainer"></div>
+
+        <div class="steps-container">
+            <div class="steps-indicator" id="stepsIndicator">
+                <div class="step active" data-step="1">
+                    <div class="step-number">1</div>
+                    <div class="step-label">API 配置</div>
+                </div>
+                <div class="step" data-step="2">
+                    <div class="step-number">2</div>
+                    <div class="step-label">预览确认</div>
+                </div>
+            </div>
+
+            <!-- 步骤 1: API 配置 -->
+            <div class="step-content active" data-step="1">
+                <h2 class="section-title">API 配置</h2>
+                
+                <div class="form-group">
+                    <label for="apiKey">
+                        API Key
+                        <span class="required">*</span>
+                        <span class="help-icon" title="LLM API 密钥，用于访问 AI 服务">?</span>
+                    </label>
+                    <div class="help-text">例如: sk-ant-api03-...</div>
+                    <input 
+                        type="password" 
+                        id="apiKey" 
+                        required 
+                        data-type="apikey"
+                        placeholder="sk-..."
+                        aria-label="API Key"
+                        aria-required="true"
+                    >
+                    <div class="error-message" role="alert"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="baseUrl">
+                        Base URL
+                        <span class="required">*</span>
+                        <span class="help-icon" title="API 服务的基础 URL">?</span>
+                    </label>
+                    <div class="help-text">例如: https://api.anthropic.com</div>
+                    <input 
+                        type="url" 
+                        id="baseUrl" 
+                        required 
+                        data-type="url"
+                        placeholder="https://api.anthropic.com"
+                        aria-label="Base URL"
+                        aria-required="true"
+                    >
+                    <div class="error-message" role="alert"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="model">
+                        模型名称
+                        <span class="required">*</span>
+                        <span class="help-icon" title="要使用的 AI 模型名称">?</span>
+                    </label>
+                    <div class="help-text">例如: claude-sonnet-4, gpt-4</div>
+                    <input 
+                        type="text" 
+                        id="model" 
+                        required 
+                        placeholder="claude-sonnet-4"
+                        aria-label="模型名称"
+                        aria-required="true"
+                    >
+                    <div class="error-message" role="alert"></div>
+                </div>
+            </div>
+
+            <!-- 步骤 2: 预览确认 -->
+            <div class="step-content" data-step="2">
+                <h2 class="section-title">配置预览</h2>
+                
+                <div class="card">
+                    <div id="configPreview">
+                        <div class="skeleton skeleton-text"></div>
+                        <div class="skeleton skeleton-text"></div>
+                        <div class="skeleton skeleton-text"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <div class="btn-group">
+                <button class="btn btn-secondary" id="prevBtn" onclick="prevStep()" style="display: none;" aria-label="上一步">
+                    ← 上一步
+                </button>
+                <button class="btn btn-secondary" id="nextBtn" onclick="nextStep()" aria-label="下一步">
+                    下一步 →
+                </button>
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-secondary" onclick="importConfig()" aria-label="导入配置">
+                    导入配置
+                </button>
+                <button class="btn" onclick="validateConfig()" aria-label="验证配置">
+                    验证配置
+                </button>
+                <button class="btn btn-success" id="saveBtn" onclick="saveConfig()" style="display: none;" aria-label="保存配置">
+                    保存配置
+                </button>
+            </div>
+        </div>
+
+        <div class="preset-section">
+            <h3 class="section-title">配置预设</h3>
+            <div class="preset-list" id="presetList">
+                <div class="empty-state">暂无预设</div>
+            </div>
+            <div style="margin-top: 15px;">
+                <button class="btn btn-secondary" onclick="saveAsPreset()" aria-label="保存为预设">
+                    保存当前配置为预设
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{JS_URI}}"></script>
+    <script>
+        let currentStep = 1;
+        let currentConfig = {};
+
+        // 初始化函数
+        function initializePage() {
+            console.log('Initializing page...');
+            try {
+            console.log('Form element:', document.querySelector('form'));
+            console.log('API Key element:', document.getElementById('apiKey'));
+            console.log('Base URL element:', document.getElementById('baseUrl'));
+            console.log('Model element:', document.getElementById('model'));
+            
+                // 确保函数存在再调用
+                if (typeof setupFormValidation === 'function') {
+            setupFormValidation(document.querySelector('form') || document.body);
+                } else {
+                    console.warn('setupFormValidation not available');
+                }
+                
+                if (typeof setupKeyboardNavigation === 'function') {
+            setupKeyboardNavigation(document.body);
+                } else {
+                    console.warn('setupKeyboardNavigation not available');
+                }
+            
+                // 等待 postMessage 函数可用
+                function trySendMessages() {
+                    if (typeof postMessage === 'function') {
+            console.log('Sending loadConfig message...');
+            try {
+                postMessage('loadConfig');
+                console.log('loadConfig message sent successfully');
+            } catch (error) {
+                console.error('Failed to send loadConfig message:', error);
+            }
+            
+            try {
+                postMessage('loadPresets');
+                console.log('loadPresets message sent successfully');
+            } catch (error) {
+                console.error('Failed to send loadPresets message:', error);
+            }
+                    } else {
+                        console.warn('postMessage not available yet, retrying...');
+                        setTimeout(trySendMessages, 100);
+                    }
+                }
+                
+                // 延迟一点确保 common.js 已加载
+                setTimeout(trySendMessages, 200);
+            } catch (error) {
+                console.error('Error during initialization:', error);
+            }
+        }
+        
+        // 等待 DOM 和脚本都加载完成
+        if (document.readyState === 'loading') {
+            console.log('Document is still loading, waiting for DOMContentLoaded...');
+            document.addEventListener('DOMContentLoaded', () => {
+                console.log('DOMContentLoaded fired!');
+                initializePage();
+            });
+        } else {
+            console.log('Document already loaded, executing initialization...');
+            initializePage();
+        }
+
+        // 监听消息 - 必须在脚本加载时立即设置，不能等到 DOMContentLoaded
+        console.log('Setting up message listener immediately...');
+        
+        // 使用原生 addEventListener 确保消息不会丢失
+        window.addEventListener('message', (event) => {
+            const message = event.data;
+            console.log('=== Message received (window.addEventListener) ===');
+            console.log('Full message:', message);
+            console.log('Message type:', typeof message);
+            console.log('Message stringified:', JSON.stringify(message, null, 2));
+            
+            // 确保消息格式正确
+            if (!message || typeof message !== 'object') {
+                console.error('Invalid message format:', message);
+                return;
+            }
+            
+            const messageType = message.type;
+            const messageData = message.data;
+            
+            console.log('Message type:', messageType);
+            console.log('Message data:', messageData);
+            console.log('Message data type:', typeof messageData);
+            
+            if (!messageType) {
+                console.error('Message has no type field:', message);
+                return;
+            }
+            
+            switch (messageType) {
+                case 'configLoaded':
+                    console.log('=== configLoaded message received ===');
+                    console.log('Config data:', messageData);
+                    console.log('Config data type:', typeof messageData);
+                    if (messageData) {
+                        console.log('Config data keys:', Object.keys(messageData));
+                        console.log('Calling loadConfigToForm...');
+                        
+                        // 确保表单元素已准备好，如果没有则延迟执行
+                        const apiKeyEl = document.getElementById('apiKey');
+                        const baseUrlEl = document.getElementById('baseUrl');
+                        const modelEl = document.getElementById('model');
+                        
+                        if (apiKeyEl && baseUrlEl && modelEl) {
+                            // 表单元素已准备好，立即加载
+                        loadConfigToForm(messageData);
+                        currentConfig = messageData;
+                        if (currentStep === 2) {
+                            updatePreview();
+                            }
+                        } else {
+                            // 表单元素还没准备好，延迟执行（最多重试 5 次）
+                            console.warn('Form elements not ready, retrying...', {
+                                hasApiKey: !!apiKeyEl,
+                                hasBaseUrl: !!baseUrlEl,
+                                hasModel: !!modelEl
+                            });
+                            let retryCount = 0;
+                            const maxRetries = 5;
+                            const retryInterval = setInterval(() => {
+                                retryCount++;
+                                const apiKey = document.getElementById('apiKey');
+                                const baseUrl = document.getElementById('baseUrl');
+                                const model = document.getElementById('model');
+                                
+                                if (apiKey && baseUrl && model) {
+                                    console.log('Form elements ready, loading config now');
+                                    clearInterval(retryInterval);
+                                    loadConfigToForm(messageData);
+                                    currentConfig = messageData;
+                                    if (currentStep === 2) {
+                                        updatePreview();
+                                    }
+                                } else if (retryCount >= maxRetries) {
+                                    console.error('Form elements not ready after max retries');
+                                    clearInterval(retryInterval);
+                                }
+                            }, 200);
+                        }
+                    } else {
+                        console.warn('configLoaded message has no data!');
+                    }
+                    // 恢复保存按钮状态
+                    const saveBtn = document.getElementById('saveBtn');
+                    if (saveBtn) {
+                        saveBtn.disabled = false;
+                        saveBtn.textContent = '保存配置';
+                    }
+                    break;
+                case 'presetsLoaded':
+                    renderPresets(message.data || []);
+                    break;
+                case 'inputPathSelected':
+                    if (message.data?.path) {
+                        const inputPathEl = document.getElementById('inputPath');
+                        if (inputPathEl) {
+                            inputPathEl.value = message.data.path;
+                            if (currentStep === 2) {
+                                updatePreview();
+                            }
+                        }
+                    }
+                    break;
+                case 'outputPathSelected':
+                    if (message.data?.path) {
+                        const outputPathEl = document.getElementById('outputPath');
+                        if (outputPathEl) {
+                            outputPathEl.value = message.data.path;
+                            if (currentStep === 2) {
+                                updatePreview();
+                            }
+                        }
+                    }
+                    break;
+            }
+        });
+
+        // 加载配置到表单
+        function loadConfigToForm(config) {
+            console.log('=== loadConfigToForm called ===');
+            console.log('Config received:', config);
+            console.log('Config type:', typeof config);
+            console.log('Config keys:', config ? Object.keys(config) : 'null');
+            
+            if (!config) {
+                console.warn('Config is null or undefined');
+                return;
+            }
+
+            const apiKeyEl = document.getElementById('apiKey');
+            const baseUrlEl = document.getElementById('baseUrl');
+            const modelEl = document.getElementById('model');
+            const clusterModelEl = document.getElementById('clusterModel');
+
+            console.log('Form elements found:', {
+                apiKey: !!apiKeyEl,
+                baseUrl: !!baseUrlEl,
+                model: !!modelEl,
+                clusterModel: !!clusterModelEl
+            });
+
+            if (apiKeyEl) {
+                apiKeyEl.value = config.apiKey || '';
+                console.log('API Key set to:', apiKeyEl.value ? '***' + apiKeyEl.value.slice(-4) : '(empty)');
+            } else {
+                console.error('API Key element not found!');
+            }
+            
+            if (baseUrlEl) {
+                baseUrlEl.value = config.baseUrl || 'https://api.anthropic.com';
+                console.log('Base URL set to:', baseUrlEl.value);
+            } else {
+                console.error('Base URL element not found!');
+            }
+            
+            if (modelEl) {
+                modelEl.value = config.model || 'claude-sonnet-4';
+                console.log('Model set to:', modelEl.value);
+            } else {
+                console.error('Model element not found!');
+            }
+
+            if (clusterModelEl) {
+                clusterModelEl.value = config.clusterModel || '';
+                console.log('Cluster Model set to:', clusterModelEl.value);
+            }
+            
+            console.log('=== loadConfigToForm completed ===');
+
+            currentConfig = config;
+            updatePreview();
+        }
+
+        // 下一步
+        function nextStep() {
+            if (currentStep < 2) {
+                // 验证当前步骤
+                if (!validateCurrentStep()) {
+                    return;
+                }
+                currentStep++;
+                updateStepDisplay();
+                // 确保预览更新
+                if (currentStep === 2) {
+                    updatePreview();
+                }
+            }
+        }
+
+        // 上一步
+        function prevStep() {
+            if (currentStep > 1) {
+                currentStep--;
+                updateStepDisplay();
+            }
+        }
+
+        // 更新步骤显示
+        function updateStepDisplay() {
+            // 更新步骤指示器
+            document.querySelectorAll('.step').forEach((step, index) => {
+                const stepNum = index + 1;
+                step.classList.remove('active', 'completed');
+                if (stepNum < currentStep) {
+                    step.classList.add('completed');
+                } else if (stepNum === currentStep) {
+                    step.classList.add('active');
+                }
+            });
+
+            // 更新步骤内容
+            document.querySelectorAll('.step-content').forEach((content, index) => {
+                const stepNum = index + 1;
+                content.classList.toggle('active', stepNum === currentStep);
+            });
+
+            // 更新按钮
+            document.getElementById('prevBtn').style.display = currentStep > 1 ? 'inline-flex' : 'none';
+            document.getElementById('nextBtn').style.display = currentStep < 2 ? 'inline-flex' : 'none';
+            document.getElementById('saveBtn').style.display = currentStep === 2 ? 'inline-flex' : 'none';
+
+            // 更新预览
+            if (currentStep === 2) {
+                updatePreview();
+            }
+        }
+
+        // 验证当前步骤
+        function validateCurrentStep() {
+            const stepContent = document.querySelector(`.step-content[data-step="${currentStep}"]`);
+            const inputs = stepContent.querySelectorAll('input[required], select[required]');
+            let isValid = true;
+
+            inputs.forEach(input => {
+                const formGroup = input.closest('.form-group');
+                if (!validateInput(input, formGroup)) {
+                    isValid = false;
+                }
+            });
+
+            if (!isValid) {
+                showError('请完成当前步骤的所有必填项');
+            }
+
+            return isValid;
+        }
+
+        // 更新预览
+        function updatePreview() {
+            const preview = document.getElementById('configPreview');
+            if (!preview) {
+                return;
+            }
+
+            const apiKeyEl = document.getElementById('apiKey');
+            const baseUrlEl = document.getElementById('baseUrl');
+            const modelEl = document.getElementById('model');
+
+            const config = {
+                apiKey: apiKeyEl && apiKeyEl.value ? '***' + apiKeyEl.value.slice(-4) : '未设置',
+                baseUrl: baseUrlEl && baseUrlEl.value ? baseUrlEl.value : '未设置',
+                model: modelEl && modelEl.value ? modelEl.value : '未设置'
+            };
+
+            preview.innerHTML = `
+                <div style="line-height: 1.8;">
+                    <div><strong>API Key:</strong> ${config.apiKey}</div>
+                    <div><strong>Base URL:</strong> ${config.baseUrl}</div>
+                    <div><strong>模型:</strong> ${config.model}</div>
+                    <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--vscode-panel-border); color: var(--vscode-descriptionForeground); font-size: 13px;">
+                        注意：输入和输出目录将在生成文档时选择
+                    </div>
+                </div>
+            `;
+        }
+
+        // 保存配置
+        function saveConfig() {
+            if (!validateCurrentStep()) {
+                return;
+            }
+
+            const config = {
+                apiKey: document.getElementById('apiKey').value,
+                baseUrl: document.getElementById('baseUrl').value,
+                model: document.getElementById('model').value
+            };
+
+            // 显示加载状态
+            const saveBtn = document.getElementById('saveBtn');
+            const originalText = saveBtn.textContent;
+            saveBtn.disabled = true;
+            saveBtn.textContent = '保存中...';
+
+            postMessage('saveConfig', config);
+            
+            // 恢复按钮状态（如果保存失败，会在消息中处理）
+            setTimeout(() => {
+                saveBtn.disabled = false;
+                saveBtn.textContent = originalText;
+            }, 2000);
+        }
+
+        // 验证配置
+        function validateConfig() {
+            const apiKey = document.getElementById('apiKey').value;
+            const baseUrl = document.getElementById('baseUrl').value;
+            const model = document.getElementById('model').value;
+
+            if (!apiKey) {
+                showError('API Key 不能为空');
+                return;
+            }
+
+            if (!isValidApiKey(apiKey)) {
+                showError('API Key 格式不正确');
+                return;
+            }
+
+            if (!baseUrl) {
+                showError('Base URL 不能为空');
+                return;
+            }
+
+            if (!isValidUrl(baseUrl)) {
+                showError('Base URL 格式无效');
+                return;
+            }
+
+            if (!model) {
+                showError('模型名称不能为空');
+                return;
+            }
+
+            showSuccess('配置验证通过');
+        }
+
+        // 导入配置
+        function importConfig() {
+            postMessage('importConfig');
+        }
+
+
+        // 保存为预设
+        function saveAsPreset() {
+            const name = prompt('请输入预设名称:');
+            if (!name) return;
+
+            const config = {
+                apiKey: document.getElementById('apiKey').value,
+                baseUrl: document.getElementById('baseUrl').value,
+                model: document.getElementById('model').value
+            };
+
+            postMessage('savePreset', { name, config });
+        }
+
+        // 渲染预设列表
+        function renderPresets(presets) {
+            const list = document.getElementById('presetList');
+            if (!presets || presets.length === 0) {
+                list.innerHTML = '<div class="empty-state">暂无预设</div>';
+                return;
+            }
+
+            list.innerHTML = presets.map(preset => `
+                <div class="preset-item">
+                    <span class="preset-name">${preset.name}</span>
+                    <div class="preset-actions">
+                        <button class="btn btn-small btn-secondary" onclick="loadPreset('${preset.name}')" aria-label="加载预设 ${preset.name}">
+                            加载
+                        </button>
+                        <button class="btn btn-small btn-danger" onclick="deletePreset('${preset.name}')" aria-label="删除预设 ${preset.name}">
+                            删除
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 加载预设
+        function loadPreset(name) {
+            postMessage('loadPreset', { name });
+        }
+
+        // 删除预设
+        function deletePreset(name) {
+            if (confirm(`确定要删除预设 "${name}" 吗？`)) {
+                postMessage('deletePreset', { name });
+            }
+        }
+
+        // 监听输入变化，实时更新预览
+        ['apiKey', 'baseUrl', 'model'].forEach(id => {
+            const input = document.getElementById(id);
+            if (input) {
+                input.addEventListener('input', debounce(() => {
+                    if (currentStep === 2) {
+                        updatePreview();
+                    }
+                }, 300));
+            }
+        });
+    </script>
+</body>
+</html>
+

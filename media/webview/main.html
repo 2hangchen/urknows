@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>urknows - 主页</title>
+    <link rel="stylesheet" href="{{CSS_URI}}">
+    <style>
+        .action-icon {
+            font-size: 20px;
+        }
+
+        .task-item {
+            position: relative;
+        }
+
+        .task-item::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: var(--vscode-panel-border);
+            border-radius: 3px 0 0 3px;
+        }
+
+        .task-item.status-running::before {
+            background: var(--vscode-progressBar-foreground);
+        }
+
+        .task-item.status-success::before {
+            background: var(--vscode-testing-iconPassed);
+        }
+
+        .task-item.status-failed::before {
+            background: var(--vscode-testing-iconFailed);
+        }
+
+        .task-item.status-cancelled::before {
+            background: var(--vscode-descriptionForeground);
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>urknows</h1>
+            <p>AI-powered code documentation generation tool</p>
+        </div>
+        
+        <div id="configStatus" class="config-status">
+            <div class="config-status-title">
+                <span class="loading"></span>
+                正在检查配置...
+            </div>
+            <div class="config-status-desc"></div>
+        </div>
+        
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value" id="totalTasks" aria-live="polite">0</div>
+                <div class="stat-label">总任务数</div>
+            </div>
+            <div class="stat-card running">
+                <div class="stat-value" id="runningTasks" aria-live="polite">0</div>
+                <div class="stat-label">运行中</div>
+            </div>
+            <div class="stat-card success">
+                <div class="stat-value" id="successTasks" aria-live="polite">0</div>
+                <div class="stat-label">成功</div>
+            </div>
+            <div class="stat-card failed">
+                <div class="stat-value" id="failedTasks" aria-live="polite">0</div>
+                <div class="stat-label">失败</div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2 class="section-title">快速操作</h2>
+            <div class="actions-grid">
+                <div class="action-card card-interactive" onclick="openConfig()" role="button" tabindex="0" aria-label="打开配置界面">
+                    <div class="action-icon">⚙</div>
+                    <div class="action-content">
+                        <div class="action-title">配置</div>
+                        <div class="action-desc">配置 API 密钥和参数</div>
+                    </div>
+                </div>
+                <div class="action-card card-interactive" onclick="generateDoc()" role="button" tabindex="0" aria-label="生成文档">
+                    <div class="action-icon">→</div>
+                    <div class="action-content">
+                        <div class="action-title">生成文档</div>
+                        <div class="action-desc">为指定目录生成代码文档</div>
+                    </div>
+                </div>
+                <div class="action-card card-interactive" onclick="viewDocs()" role="button" tabindex="0" aria-label="查看文档">
+                    <div class="action-icon">◷</div>
+                    <div class="action-content">
+                        <div class="action-title">查看文档</div>
+                        <div class="action-desc">预览已生成的文档</div>
+                    </div>
+                </div>
+                <div class="action-card card-interactive" onclick="viewTasks()" role="button" tabindex="0" aria-label="查看任务管理">
+                    <div class="action-icon">▣</div>
+                    <div class="action-content">
+                        <div class="action-title">任务管理</div>
+                        <div class="action-desc">查看和管理生成任务</div>
+                    </div>
+                </div>
+                <div class="action-card card-interactive" onclick="exportSkills()" role="button" tabindex="0" aria-label="导出 Claude Skills">
+                    <div class="action-icon">⬇</div>
+                    <div class="action-content">
+                        <div class="action-title">导出 Skills</div>
+                        <div class="action-desc">导出为 Claude Skills 格式</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2 class="section-title">最近任务</h2>
+            <div id="taskList" class="task-list" role="list" aria-label="最近任务列表">
+                <div class="empty-state">
+                    <div class="empty-state-icon">📋</div>
+                    <div class="empty-state-text">暂无任务</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{JS_URI}}"></script>
+    <script>
+        let currentData = null;
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            setupKeyboardNavigation(document.body);
+            
+            // 键盘快捷键支持
+            document.querySelectorAll('.action-card').forEach(card => {
+                card.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        card.click();
+                    }
+                });
+            });
+
+            postMessage('loadData');
+        });
+
+        // 监听消息
+        onMessage((message) => {
+            switch (message.type) {
+                case 'configLoaded':
+                case 'taskUpdated':
+                    updateUI(message.data);
+                    break;
+            }
+        });
+
+        function updateUI(data) {
+            currentData = data;
+            
+            // 更新统计
+            if (data.stats) {
+                animateValue('totalTasks', data.stats.totalTasks || 0);
+                animateValue('runningTasks', data.stats.runningCount || 0);
+                animateValue('successTasks', data.stats.successCount || 0);
+                animateValue('failedTasks', data.stats.failedCount || 0);
+            }
+            
+            // 更新配置状态
+            updateConfigStatus(data.config);
+            
+            // 更新任务列表
+            updateTaskList(data.historyTasks || []);
+        }
+
+        // 动画更新数值
+        function animateValue(elementId, targetValue) {
+            const element = document.getElementById(elementId);
+            const currentValue = parseInt(element.textContent) || 0;
+            const diff = targetValue - currentValue;
+            const duration = 300;
+            const steps = 20;
+            const stepValue = diff / steps;
+            let currentStep = 0;
+
+            const timer = setInterval(() => {
+                currentStep++;
+                const newValue = Math.round(currentValue + stepValue * currentStep);
+                element.textContent = newValue;
+                
+                if (currentStep >= steps) {
+                    element.textContent = targetValue;
+                    clearInterval(timer);
+                }
+            }, duration / steps);
+        }
+
+        // 更新配置状态
+        function updateConfigStatus(config) {
+            const configStatus = document.getElementById('configStatus');
+            if (!config) {
+                configStatus.className = 'config-status invalid';
+                configStatus.innerHTML = `
+                    <div class="config-status-title">配置未设置</div>
+                    <div class="config-status-desc">请先配置 API 密钥和参数</div>
+                `;
+                return;
+            }
+
+            const hasApiKey = config.apiKey && config.apiKey.length > 0;
+            const hasBaseUrl = config.baseUrl && config.baseUrl.length > 0;
+            const hasModel = config.model && config.model.length > 0;
+            
+            if (hasApiKey && hasBaseUrl && hasModel) {
+                configStatus.className = 'config-status valid';
+                configStatus.innerHTML = `
+                    <div class="config-status-title">配置已就绪</div>
+                    <div class="config-status-desc">
+                        模型: ${config.model || 'N/A'} | 
+                        Base URL: ${config.baseUrl || 'N/A'}
+                    </div>
+                `;
+            } else {
+                configStatus.className = 'config-status invalid';
+                configStatus.innerHTML = `
+                    <div class="config-status-title">配置不完整</div>
+                    <div class="config-status-desc">请先配置 API 密钥和参数</div>
+                `;
+            }
+        }
+
+        // 更新任务列表
+        function updateTaskList(tasks) {
+            const taskList = document.getElementById('taskList');
+            
+            if (!tasks || tasks.length === 0) {
+                taskList.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-text">暂无任务</div>
+                    </div>
+                `;
+                return;
+            }
+
+            taskList.innerHTML = tasks.slice(0, 5).map((task, index) => {
+                const statusText = getStatusText(task.status);
+                const statusClass = getStatusClass(task.status);
+                const taskClass = `status-${task.status}`;
+                
+                return `
+                    <div class="task-item ${taskClass}" role="listitem" aria-label="任务: ${task.name}, 状态: ${statusText}">
+                        <div class="task-info">
+                            <div class="task-name ${statusClass}">${escapeHtml(task.name)}</div>
+                            <div class="task-status">${statusText} | ${formatTime(task.endTime || task.startTime)}</div>
+                        </div>
+                        <div class="task-actions">
+                            ${task.status === 'failed' ? 
+                                `<button class="btn btn-secondary btn-small" onclick="retryTask('${task.id}')" aria-label="重试任务 ${escapeHtml(task.name)}">重试</button>` : 
+                                ''
+                            }
+                            <button class="btn btn-secondary btn-small" onclick="viewTaskDetail('${task.id}')" aria-label="查看任务详情 ${escapeHtml(task.name)}">查看</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // 添加淡入动画
+            taskList.querySelectorAll('.task-item').forEach((item, index) => {
+                item.style.opacity = '0';
+                item.style.transform = 'translateY(10px)';
+                setTimeout(() => {
+                    item.style.transition = 'all 0.3s ease';
+                    item.style.opacity = '1';
+                    item.style.transform = 'translateY(0)';
+                }, index * 50);
+            });
+        }
+
+        // HTML 转义
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function openConfig() {
+            postMessage('openConfig');
+        }
+
+        function generateDoc() {
+            postMessage('generateDoc');
+        }
+
+        function viewDocs() {
+            postMessage('viewDocs');
+        }
+
+        function viewTasks() {
+            postMessage('viewTasks');
+        }
+
+        function exportSkills() {
+            postMessage('exportSkills');
+        }
+
+        function viewTaskDetail(taskId) {
+            postMessage('viewTaskDetail', { taskId });
+        }
+
+        function retryTask(taskId) {
+            postMessage('retryTask', { taskId });
+        }
+    </script>
+</body>
+</html>
+
